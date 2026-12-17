@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Quiz sui radicali</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>window.MathJax={startup:{typeset:false},svg:{fontCache:'none'}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#f6f4fb;--fg:#1d1b2e;--card:#fff;--mut:#6b6880;--pri:#5b3df5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17152a;--fg:#f1eff9;--card:#241f42;--mut:#a9a5c4;--pri:#8c7bff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17152a;--fg:#f1eff9;--card:#241f42;--mut:#a9a5c4;--pri:#8c7bff;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+mjx-container{margin:0!important}.pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:20px 0}.pc{flex:1;max-width:200px;text-align:center}.pn{font-weight:700;margin-bottom:6px;word-break:break-word}.pb{border-radius:12px 12px 0 0;color:#1d1b2e;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.2em}main{max-width:960px;margin:0 auto;padding:20px}
+h1{margin:.2em 0;font-size:1.6em}h2{margin:.3em 0}
+.card{background:var(--card);border-radius:16px;padding:20px;margin:12px 0;box-shadow:0 2px 10px #0002}
+button,input{font:inherit}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:12px;padding:12px 22px;cursor:pointer;font-weight:700}
+.btn:disabled{opacity:.5}
+input{padding:12px;border-radius:12px;border:2px solid var(--mut);background:var(--card);color:var(--fg);width:100%;margin:8px 0}
+.qt{font-size:1.9em;font-weight:700;text-align:center;margin:10px 0 18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ans{border:0;border-radius:14px;color:#fff;font-weight:700;font-size:1.3em;padding:26px 10px;cursor:pointer;min-height:90px}
+.a0{background:#e21b3c}.a1{background:#1368ce}.a2{background:#d89e00}.a3{background:#26890c}
+.ans.dim{opacity:.35}.ans.ok{outline:6px solid var(--fg)}
+.bar{height:10px;background:var(--mut);border-radius:6px;overflow:hidden;opacity:.5}.bar i{display:block;height:100%;background:var(--pri)}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #8883}
+.mut{color:var(--mut)}.c{text-align:center}
+#qr{display:flex;justify-content:center}#qr img{width:min(60vw,320px);height:auto;background:#fff;padding:10px;border-radius:12px}
+@media(max-width:600px){.qt{font-size:1.4em}.ans{font-size:1.1em}}
+</style>
+</head>
+<body>
+<main id="app"><p class="c mut">Caricamento…</p></main>
+<script>
+// ====== INCOLLA QUI LA CONFIGURAZIONE DI FIREBASE (vedi istruzioni) ======
+const FIREBASE_CONFIG={
+  apiKey:"INCOLLA_QUI",
+  authDomain:"INCOLLA_QUI",
+  databaseURL:"INCOLLA_QUI",
+  projectId:"INCOLLA_QUI",
+  appId:"INCOLLA_QUI"
+};
+// =========================================================================
+window.onerror=m=>{const d=document.getElementById('err');if(d)d.textContent='Errore: '+m};
+const LIM=90000;
+const T=String.raw;
+const Q=[
+{q:T`\(3\sqrt{5}+2\sqrt{5}=\ ?\)`,a:[T`5\sqrt{10}`,T`6\sqrt{5}`,T`5\sqrt{5}`,T`10\sqrt{5}`],c:2},
+{q:T`Quale coppia di radicali NON è simile?`,a:[T`3\sqrt{2}\ \text{e}\ 5\sqrt{2}`,T`\sqrt[3]{2}\ \text{e}\ 4\sqrt[3]{2}`,T`\sqrt{5}\ \text{e}\ \sqrt[3]{5}`,T`7\sqrt{3}\ \text{e}\ \sqrt{3}`],c:2},
+{q:T`Un radicale equivalente a \(\sqrt{3}\) è:`,a:[T`\sqrt[4]{9}`,T`\sqrt[4]{3}`,T`\sqrt[6]{9}`,T`\sqrt[3]{9}`],c:0},
+{q:T`\(\sqrt[3]{2^{2}}\) scritto come potenza è:`,a:[T`2^{\frac{3}{2}}`,T`2^{6}`,T`2^{\frac{1}{6}}`,T`2^{\frac{2}{3}}`],c:3},
+{q:T`\(\sqrt{a}\cdot\sqrt[3]{a}=\ ?\quad(a>0)\)`,a:[T`\sqrt[5]{a^{2}}`,T`\sqrt[6]{a^{2}}`,T`\sqrt[6]{a^{5}}`,T`\sqrt[3]{a^{2}}`],c:2},
+{q:T`\(\sqrt{a}\cdot\sqrt[3]{a^{2}}:\sqrt[6]{a^{5}}=\ ?\quad(a>0)\)`,a:[T`\sqrt{a}`,T`\sqrt[3]{a}`,T`a`,T`\sqrt[6]{a}`],c:1},
+{q:T`\(\sqrt[8]{x^{6}}=\ ?\quad(x\ge 0)\)`,a:[T`\sqrt[4]{x^{6}}`,T`\sqrt{x^{3}}`,T`\sqrt[8]{x^{3}}`,T`\sqrt[4]{x^{3}}`],c:3},
+{q:T`\(\sqrt{72}=\ ?\)`,a:[T`36\sqrt{2}`,T`6\sqrt{2}`,T`2\sqrt{6}`,T`9\sqrt{2}`],c:1},
+{q:T`\(\sqrt[3]{54}=\ ?\)`,a:[T`2\sqrt[3]{3}`,T`3\sqrt{2}`,T`27\sqrt[3]{2}`,T`3\sqrt[3]{2}`],c:3},
+{q:T`\(\sqrt{x^{5}}=\ ?\quad(x\ge 0)\)`,a:[T`x^{2}\sqrt{x}`,T`x^{5}\sqrt{x}`,T`x\sqrt{x}`,T`x^{4}\sqrt{x}`],c:0},
+{q:T`\(2\sqrt{3}\cdot 3\sqrt{5}=\ ?\)`,a:[T`5\sqrt{15}`,T`6\sqrt{8}`,T`6\sqrt{15}`,T`6\sqrt{35}`],c:2},
+{q:T`Razionalizza: \(\dfrac{6}{\sqrt{3}}\)`,a:[T`3\sqrt{2}`,T`2\sqrt{3}`,T`6\sqrt{3}`,T`\sqrt{2}`],c:1},
+{q:T`Razionalizza: \(\dfrac{2}{\sqrt[3]{3}}\)`,a:[T`\dfrac{2\sqrt[3]{3}}{3}`,T`\dfrac{2}{3}`,T`2\sqrt[3]{9}`,T`\dfrac{2\sqrt[3]{9}}{3}`],c:3},
+{q:T`Razionalizza: \(\dfrac{3}{\sqrt{5}}\)`,a:[T`3\sqrt{5}`,T`\dfrac{3}{5}`,T`\dfrac{3\sqrt{5}}{5}`,T`\dfrac{\sqrt{5}}{5}`],c:2},
+{q:T`\((\sqrt{5}+\sqrt{2})(\sqrt{5}-\sqrt{2})=\ ?\)`,a:[T`7`,T`3`,T`\sqrt{3}`,T`10`],c:1},
+{q:T`\((\sqrt{3}+2)^{2}=\ ?\)`,a:[T`3+4\sqrt{3}`,T`7+4\sqrt{3}`,T`7+2\sqrt{3}`,T`5+4\sqrt{3}`],c:1},
+{q:T`\((2\sqrt{3}-1)^{2}=\ ?\)`,a:[T`11-4\sqrt{3}`,T`12-4\sqrt{3}`,T`13-4\sqrt{3}`,T`13+4\sqrt{3}`],c:2},
+{q:T`\((\sqrt{5}-\sqrt{3})^{2}=\ ?\)`,a:[T`2`,T`8+2\sqrt{15}`,T`2-2\sqrt{15}`,T`8-2\sqrt{15}`],c:3},
+{q:T`\((3\sqrt{2}-\sqrt{5})(3\sqrt{2}+\sqrt{5})=\ ?\)`,a:[T`23`,T`1`,T`13`,T`3`],c:2},
+{q:T`\((\sqrt{2}+\sqrt{3})^{2}=\ ?\)`,a:[T`5+2\sqrt{6}`,T`5+\sqrt{6}`,T`5`,T`\sqrt{5}+2\sqrt{6}`],c:0},
+{q:T`\((\sqrt{a}-1)(\sqrt{a}+1)=\ ?\quad(a\ge 0)\)`,a:[T`a+1`,T`a^{2}-1`,T`a-1`,T`a`],c:2},
+{q:T`\((\sqrt{x}+2)^{2}=\ ?\quad(x\ge 0)\)`,a:[T`x+4`,T`x+4\sqrt{x}+4`,T`x^{2}+4\sqrt{x}+4`,T`x+2\sqrt{x}+4`],c:1},
+{q:T`\((2\sqrt{5}+3\sqrt{2})(2\sqrt{5}-3\sqrt{2})=\ ?\)`,a:[T`38`,T`2`,T`22`,T`\sqrt{2}`],c:1},
+{q:T`Condizioni di esistenza di \(\sqrt{x-3}\)`,a:[T`x\le 3`,T`x>3`,T`x\ge 3`,T`x\ge -3`],c:2},
+{q:T`Condizioni di esistenza di \(\dfrac{1}{\sqrt{2x-4}}\)`,a:[T`x\ge 2`,T`x\ne 2`,T`x\le 2`,T`x>2`],c:3},
+{q:T`Condizioni di esistenza di \(\sqrt[3]{x-5}\)`,a:[T`x\ge 5`,T`x>5`,T`x\ne 5`,T`\forall x\in\mathbb{R}`],c:3},
+{q:T`Per le condizioni di esistenza di \(\sqrt{x-1}+\sqrt{5-x}\) bisogna:`,a:[T`\text{risolvere il sistema}`,T`\text{risolvere solo la prima}`,T`\text{unire le soluzioni}`,T`\text{nessuna condizione}`],c:0},
+{q:T`Condizioni di esistenza di \(\sqrt{x+1}+\sqrt{5-x}\)`,a:[T`x\le 5`,T`-1\le x\le 5`,T`x\le -1\ \text{oppure}\ x\ge 5`,T`-1<x<5`],c:1},
+{q:T`Condizioni di esistenza di \(\sqrt{2x-6}+\sqrt{10-x}\)`,a:[T`x\ge 3`,T`x\le 10`,T`3\le x\le 10`,T`3<x<10`],c:2},
+{q:T`Condizioni di esistenza di \(\sqrt[4]{x-1}+\sqrt{x+3}\)`,a:[T`x\ge -3`,T`-3\le x\le 1`,T`x\le 1`,T`x\ge 1`],c:3},
+{q:T`Condizioni di esistenza di \(\dfrac{1}{\sqrt{x-2}}+\sqrt{6-x}\)`,a:[T`2\le x\le 6`,T`2<x<6`,T`2<x\le 6`,T`x\le 6`],c:2},
+{q:T`Condizioni di esistenza di \(\dfrac{\sqrt{x-1}}{\sqrt{4-x}}\)`,a:[T`1\le x\le 4`,T`1\le x<4`,T`1<x<4`,T`x\ge 1`],c:1},
+{q:T`Condizioni di esistenza di \(\sqrt{x-1}+\dfrac{1}{x-3}\)`,a:[T`x\ge 1`,T`x>1\ \text{e}\ x\ne 3`,T`x\ge 1\ \text{e}\ x\ne 3`,T`x\ne 3`],c:2},
+{q:T`Condizioni di esistenza di \(\dfrac{\sqrt{x+2}}{x-1}+\sqrt{7-x}\)`,a:[T`-2\le x\le 7`,T`-2\le x\le 7\ \text{e}\ x\ne 1`,T`x\ge -2\ \text{e}\ x\ne 1`,T`x\le 7\ \text{e}\ x\ne 1`],c:1},
+{q:T`Condizioni di esistenza di \(\sqrt{x}+\sqrt{x-4}+\sqrt{9-x}\)`,a:[T`0\le x\le 9`,T`4\le x\le 9`,T`x\ge 4`,T`0\le x\le 4`],c:1},
+{q:T`Condizioni di esistenza di \(\sqrt{x^{2}-4}\)`,a:[T`-2\le x\le 2`,T`x\le -2\ \text{oppure}\ x\ge 2`,T`x\ge 2`,T`x\le -2`],c:1},
+{q:T`Condizioni di esistenza di \(\sqrt{x^{2}-5x+6}\)`,a:[T`x\le 2\ \text{oppure}\ x\ge 3`,T`2\le x\le 3`,T`x<2\ \text{oppure}\ x>3`,T`x\ge 3`],c:0},
+{q:T`Condizioni di esistenza di \(\sqrt{\dfrac{x-1}{x+3}}\)`,a:[T`x\ge 1`,T`x<-3\ \text{oppure}\ x\ge 1`,T`x\le -3\ \text{oppure}\ x\ge 1`,T`-3<x\le 1`],c:1}
+];
+const SH=["▲","◆","●","■"];
+let cntVal=20;const NQ=()=>(st.order||[]).length;const qa=i=>Q[(st.order||[])[i]];
+const M=t=>"\\("+t+"\\)";
+const appEl=document.getElementById('app');let lastH='';
+function mj(){if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([appEl]).catch(()=>{})}
+const app={set innerHTML(h){if(h===lastH)return;lastH=h;appEl.innerHTML=h;mj()},querySelectorAll:q=>appEl.querySelectorAll(q)};
+window.addEventListener('load',mj);
+let fb,game=null,me=null,isHost=false,st={phase:'lobby',q:0,startedAt:0,order:[]},players={},answers={},tick=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pts=a=>1;
+function scores(upTo){const s={};for(const k in players)s[k]=0;
+ for(const k in answers){const a=answers[k];if(a.q<=upTo&&qa(a.q)&&a.ch===qa(a.q).c&&s[a.pid]!==undefined)s[a.pid]+=pts(a)}
+ return Object.entries(s).map(([id,v])=>({id,name:players[id].name,v})).sort((x,y)=>y.v-x.v)}
+function podium(){const s=scores(NQ());s.forEach(r=>r.rk=1+s.filter(x=>x.v>r.v).length);
+ const t=s.slice(0,3),h=[0,150,110,80],cl=['','#f5b301','#b8bfc9','#cd7f32'];
+ const col=r=>{if(!r)return '<div class="pc"></div>';const k=Math.min(r.rk,3);return `<div class="pc"><div class="pn">${esc(r.name)}</div><div class="pb" style="height:${h[k]}px;background:${cl[k]}"><b>${r.rk}°</b><span>${r.v} pt</span></div></div>`};
+ const rest=s.slice(3,10).map(r=>`<div class="row"><span>${r.rk}. ${esc(r.name)}</span><b>${r.v}</b></div>`).join('');
+ return `<h2 class="c">🏆 Podio</h2><div class="pod">${col(t[1])}${col(t[0])}${col(t[2])}</div>${rest?`<div class="card">${rest}</div>`:''}`}
+function board(upTo,n){return scores(upTo).slice(0,n||8).map((r,i)=>`<div class="row"><span>${i+1}. ${esc(r.name)}</span><b>${r.v}</b></div>`).join('')||'<p class="mut">Nessun giocatore</p>'}
+function cnt(q){const c=[0,0,0,0];for(const k in answers)if(answers[k].q===q)c[answers[k].ch]++;return c}
+function myAns(q){return answers['q'+q+'_'+me]}
+function joinUrl(){return location.origin+location.pathname+'?g='+game}
+const db={doc:p=>{const path=p==='game/state'?'state':p;const r=()=>fb.ref('games/'+game+'/'+path);return{set:v=>r().set(v),delete:()=>r().remove()}}};
+function qr(){try{const t=qrcode(0,'M');t.addData(joinUrl());t.make();return t.createImgTag(6,0)}catch(e){return ''}}
+async function setState(p){await db.doc('game/state').set(Object.assign({},st,p))}
+async function start(){const n=Math.max(1,Math.min(Q.length,cntVal||Q.length));const o=[...Q.keys()].sort(()=>Math.random()-.5).slice(0,n);await setState({phase:'question',q:0,startedAt:Date.now(),order:o})}
+async function reveal(){await setState({phase:'reveal'})}
+async function next(){if(st.q+1>=NQ())return setState({phase:'end'});await setState({phase:'question',q:st.q+1,startedAt:Date.now()})}
+async function reset(){await setState({phase:'lobby',q:0,startedAt:0,order:[]});
+ for(const k in answers)await db.doc('answers/'+k).delete().catch(()=>{});
+ for(const k in players)await db.doc('players/'+k).delete().catch(()=>{})}
+async function join(){const e=document.getElementById('err'),n=document.getElementById('nm').value.trim().slice(0,20);if(!n){e.textContent='Scrivi un nome.';return}
+ try{await db.doc('players/'+me).set({name:n})}catch(x){e.textContent='Non riesco a registrarti ('+((x&&x.code)||'errore')+'). Serve il permesso di partecipare.'}}
+async function pick(ch){if(myAns(st.q)||st.phase!=='question')return;
+ const t=Math.max(0,Date.now()-st.startedAt);
+ await db.doc('answers/q'+st.q+'_'+me).set({pid:me,q:st.q,ch,t});}
+function render(){
+ if(!db||!me){return}
+ const q=NQ()?qa(st.q):null;
+ if(isHost){
+  if(st.phase==='lobby'){app.innerHTML=`<h1>Quiz sui radicali</h1><div class="card c"><h2>Entra con il QR</h2><div id="qr">${qr()}</div><p class="mut" style="word-break:break-all">${esc(joinUrl())}</p><h2>Giocatori: ${Object.keys(players).length}</h2><p>${Object.values(players).map(p=>esc(p.name)).join(' · ')||'—'}</p><p>Numero di domande (su ${Q.length}): <input id="cnt" type="number" min="1" max="${Q.length}" value="${cntVal}" style="width:5em;display:inline-block"></p><button class="btn" id="go" ${Object.keys(players).length?'':'disabled'}>Inizia</button></div>`;
+   document.getElementById('cnt').oninput=e=>{cntVal=+e.target.value};document.getElementById('go').onclick=start}
+  else if(st.phase==='question'||st.phase==='reveal'){const rev=st.phase==='reveal',c=cnt(st.q),tot=c.reduce((a,b)=>a+b,0),left=Math.max(0,Math.ceil((LIM-(Date.now()-st.startedAt))/1000));
+   app.innerHTML=`<div class="mut">Domanda ${st.q+1}/${NQ()} · risposte ${tot}/${Object.keys(players).length}${rev?'':' · <span id="tm">'+left+'</span> s'}</div><div class="qt">${esc(q.q)}</div><div class="grid">${q.a.map((t,i)=>`<div class="ans a${i} ${rev&&i!==q.c?'dim':''} ${rev&&i===q.c?'ok':''}">${SH[i]} ${M(t)}${rev?`<br><small>${c[i]} risposte</small>`:''}</div>`).join('')}</div>${rev?`<div class="card"><h2>Classifica</h2>${board(st.q,5)}</div>`:''}<p class="c"><button class="btn" id="nx">${rev?(st.q+1>=NQ()?'Classifica finale':'Prossima domanda'):'Mostra risposta'}</button></p>`;
+   document.getElementById('nx').onclick=rev?next:reveal}
+  else{app.innerHTML=`<h1>Classifica finale</h1>${podium()}<p class="c"><button class="btn" id="rs">Nuova partita</button></p>`;document.getElementById('rs').onclick=reset}
+ } else {
+  if(!players[me]){app.innerHTML=`<h1>Quiz sui radicali</h1><div class="card"><p>Scegli un nome per entrare.</p><input id="nm" maxlength="20" placeholder="Il tuo nome"><button class="btn" id="jn">Entra</button><p id="err" class="mut"></p></div>`;document.getElementById('jn').onclick=join}
+  else if(st.phase==='lobby'){app.innerHTML=`<div class="card c"><h2>Ciao ${esc(players[me].name)}!</h2><p class="mut">Aspetta che la prof inizi…</p></div>`}
+  else if(st.phase==='question'){const m=myAns(st.q);
+   app.innerHTML=`<div class="mut">Domanda ${st.q+1}/${NQ()}</div><div class="qt">${esc(q.q)}</div>${m?`<div class="card c"><h2>Risposta inviata</h2><p class="mut">Aspetta gli altri…</p></div>`:`<div class="grid">${q.a.map((t,i)=>`<button class="ans a${i}" data-i="${i}">${SH[i]} ${M(t)}</button>`).join('')}</div>`}`;
+   app.querySelectorAll('.ans').forEach(b=>b.onclick=()=>pick(+b.dataset.i))}
+  else if(st.phase==='reveal'){const m=myAns(st.q),ok=m&&m.ch===q.c,s=scores(st.q),pos=s.findIndex(r=>r.id===me)+1,mine=s.find(r=>r.id===me);
+   app.innerHTML=`<div class="card c"><h2>${!m?'Tempo scaduto':ok?'Corretto! +1 punto':'Sbagliato'}</h2><p>Risposta giusta: <b>${M(q.a[q.c])}</b></p><p>Sei ${pos}° con ${mine?mine.v:0} punti</p></div>`}
+  else{const s=scores(NQ()),pos=s.findIndex(r=>r.id===me)+1,mine=s.find(r=>r.id===me);
+   app.innerHTML=`<div class="card c"><h2>Fine!</h2><p>Sei ${pos}° con ${mine?mine.v:0} punti</p></div>${podium()}`}
+ }
+}
+function getId(){try{let v=localStorage.getItem('quizId');if(!v){v='p'+Math.random().toString(36).slice(2,10);localStorage.setItem('quizId',v)}return v}catch(e){return 'p'+Math.random().toString(36).slice(2,10)}}
+function sub(){const b='games/'+game+'/';
+ fb.ref(b+'state').on('value',x=>{const v=x.val();st=Object.assign({phase:'lobby',q:0,startedAt:0,order:[]},v||{});st.order=st.order||[];if(!NQ())st.phase='lobby';render()});
+ fb.ref(b+'players').on('value',x=>{players=x.val()||{};render()});
+ fb.ref(b+'answers').on('value',x=>{answers=x.val()||{};render()});
+ if(isHost)setInterval(()=>{if(st.phase==='question'){if(Date.now()-st.startedAt>=LIM)reveal();else{const e=document.getElementById('tm');if(e)e.textContent=Math.max(0,Math.ceil((LIM-(Date.now()-st.startedAt))/1000))}}},1000)}
+(async()=>{
+ const c=FIREBASE_CONFIG;
+ if(!c.databaseURL||c.databaseURL.indexOf('INCOLLA')>=0){app.innerHTML='<div class="card"><h2>Configurazione mancante</h2><p>Incolla la configurazione di Firebase all\'inizio del file (vedi istruzioni).</p></div>';return}
+ firebase.initializeApp(c);fb=firebase.database();me=getId();
+ const sp=new URLSearchParams(location.search);
+ if(sp.get('g')){game=sp.get('g').toUpperCase();isHost=false;sub();render();return}
+ if(sp.get('host')){game=sp.get('host').toUpperCase();isHost=true;sub();render();return}
+ app.innerHTML='<h1>Quiz sui radicali</h1><div class="card c"><p>Premi per creare una nuova partita e mostrare il QR agli studenti.</p><button class="btn" id="mk">Crea partita</button></div>';
+ document.getElementById('mk').onclick=async()=>{const al='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let k='';for(let n=0;n<4;n++)k+=al[Math.floor(Math.random()*al.length)];
+  game=k;isHost=true;history.replaceState(null,'','?host='+k);sub();await setState({phase:'lobby',q:0,startedAt:0,order:[]});render()}
+})();
+</script>
+</body>
+</html>
